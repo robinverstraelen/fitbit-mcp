@@ -7,8 +7,9 @@ The Fitbit Web API stopped working in November 2026. Its replacement is the Goog
 - Google OAuth 2.0 authorization code flow with `access_type=offline` and `prompt=consent`. The token endpoint is `https://oauth2.googleapis.com/token`.
 - Scopes start with `https://www.googleapis.com/auth/googlehealth`. The server requests `.activity_and_fitness`, `.health_metrics_and_measurements`, `.sleep`, `.nutrition`, `.ecg`, `.irn`, `.profile` and `.settings`, all `.readonly`. It does not request `.location`, which holds GPS routes.
 - The user can untick any scope on the consent screen. A call without its scope gets 403 with reason `MISSING_OAUTH_SCOPE`.
-- The OAuth app must have user type External, because Google Health does not support Workspace accounts.
-- While the OAuth app is in Testing, refresh tokens expire after 7 days and the token response has `refresh_token_expires_in`. Once the app is In production they last until they are revoked or unused for about six months.
+- The OAuth app should have user type Personal. It needs no verification, its logins do not expire after 7 days, and only the account that created it can sign in. Google's Health API guide still names External, but Personal works (checked on 2026-12-28).
+- An External app in Testing gets refresh tokens that expire after 7 days, and the token response then has `refresh_token_expires_in`. Publishing an External app needs a home page, privacy policy and terms on a domain you own.
+- Google Health does not support Workspace accounts.
 - A Google account without a Google Health profile gets 400 with reason `ACCOUNT_NOT_LINKED`.
 
 ## Endpoints
@@ -49,6 +50,7 @@ The value of a record sits under the type's name in camel case, for example `bod
 ## Rules that are easy to miss
 
 - 64-bit integers arrive as strings, for example `"countSum": "9120"`. Protobuf JSON leaves out fields that hold a default value.
+- A double without a value can arrive as the string `"NaN"`. The skin temperature baseline does this until Google knows it.
 - A daily rollup without a value means that the device was not worn. A value of zero means that it was worn and measured nothing.
 - `daily-*` sleep metrics carry the local date of waking up. `daily-oxygen-saturation` uses the UTC date instead.
 - Sleep under 3 hours gives no daily sleep metrics.

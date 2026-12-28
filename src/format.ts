@@ -92,6 +92,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 /** Keys that hold identifiers, raw waveforms or write times. */
 const DROPPED = new Set(["name", "externalId", "waveformSamples", "createTime", "updateTime"]);
+/** How protobuf JSON writes doubles without a value, for example a baseline that is not known yet. */
+const NOT_A_MEASUREMENT = new Set(["NaN", "Infinity", "-Infinity"]);
 /** Free text that must stay text even when it looks like a number. */
 const TEXT = new Set(["notes", "displayName", "foodDisplayName"]);
 /** [instant key, offset key, civil key, output key] */
@@ -102,6 +104,12 @@ const TIMES = [
   ["eventTime", "eventUtcOffset", undefined, "time"],
 ] as const;
 
+type SampleTime = { physicalTime: string; utcOffset?: string };
+
+/** Keeps the seconds, because heart rate has several samples per minute. */
+const sampleTime = ({ physicalTime, utcOffset }: SampleTime): string =>
+  new Date(Date.parse(physicalTime) + seconds(utcOffset) * 1000).toISOString().slice(0, 19);
+
 /**
  * Turns any Google record into compact output: local times instead of UTC plus offset,
  * YYYY-MM-DD dates, numbers instead of int64 strings, snake_case keys and no resource names.
@@ -109,7 +117,7 @@ const TIMES = [
 export function compact(value: unknown, key = ""): unknown {
   if (Array.isArray(value)) return value.map((item) => compact(item, key));
   if (typeof value === "string") {
-    if (value.startsWith("users/")) return undefined;
+    if (value.startsWith("users/") || NOT_A_MEASUREMENT.has(value)) return undefined;
     return !TEXT.has(key) && /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : value;
   }
   if (!isObject(value)) return value;
@@ -128,7 +136,7 @@ export function compact(value: unknown, key = ""): unknown {
   for (const [childKey, child] of Object.entries(value)) {
     if (used.has(childKey) || DROPPED.has(childKey)) continue;
     if (childKey === "interval") Object.assign(out, compact(child));
-    else if (childKey === "sampleTime") out.time = (compact(child) as { time?: string }).time;
+    else if (childKey === "sampleTime") out.time = sampleTime(child as SampleTime);
     else {
       const compacted = compact(child, childKey);
       if (compacted !== undefined) out[snakeKey(childKey)] = compacted;

@@ -275,6 +275,6 @@ export async function login(
     );
   if (expiresAt)
     console.error(
-      `Warning: the OAuth app is in Testing, so this login ends on ${expiresAt.slice(0, 10)}. Publish the app at https://console.cloud.google.com/auth/audience and log in again to fix that.`,
+      `Warning: the OAuth app is in Testing, so this login ends on ${expiresAt.slice(0, 10)}. Use an app in Personal mode instead, as the README describes.`,
     );
 }
