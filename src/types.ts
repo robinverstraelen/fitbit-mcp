@@ -19,6 +19,8 @@ export interface DataType {
   /** What follows the type name in a filter. */
   filter: string;
   scope: Scope;
+  /** The filter takes a physical time and no upper bound. */
+  lowerBoundOnly?: boolean;
 }
 
 const FILTER: Record<Kind, string> = {
@@ -72,8 +74,7 @@ export const DATA_TYPES = {
   exercise: type("session", "reconcile", "none", activity, { pageSize: 25 }),
   "irregular-rhythm-notification": type("session", "list", "none", "irn"),
   sleep: type("session", "reconcile", "none", "sleep", { pageSize: 25, filter: "interval.civil_end_time" }),
-  // Takes physical time and a lower bound only.
-  electrocardiogram: type("session", "list", "none", "ecg", { filter: "interval.start_time" }),
+  electrocardiogram: type("session", "list", "none", "ecg", { filter: "interval.start_time", lowerBoundOnly: true }),
 } satisfies Record<string, DataType>;
 
 export type TypeName = keyof typeof DATA_TYPES;
