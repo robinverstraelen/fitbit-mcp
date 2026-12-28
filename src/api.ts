@@ -11,13 +11,15 @@ const ErrorBody = z.object({
   }),
 });
 
+export class MissingScope extends UserError {}
+
 function refusal(status: number, body: unknown, scope: string): UserError {
   const parsed = ErrorBody.safeParse(body);
   if (!parsed.success) return new UserError(`Google returned HTTP ${status}. Try again.`);
   const { message, details } = parsed.data.error;
   const reasons = details.map((d) => d.reason);
   if (reasons.includes("MISSING_OAUTH_SCOPE"))
-    return new UserError(
+    return new MissingScope(
       `The "${scope}" permission is missing. Run \`fitbit-mcp login\` again and allow it on the consent screen.`,
     );
   if (reasons.includes("ACCOUNT_NOT_LINKED"))
