@@ -110,3 +110,7 @@ node scripts/check-schema.mjs
 ```
 
 [docs/API.md](docs/API.md) describes the parts of the API this server uses.
+
+## License
+
+[MIT](LICENSE)
